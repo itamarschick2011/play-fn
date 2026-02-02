@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>רוצה לשחק פורטנייט?</title>
+  <style>
+    :root{
+      --bg1:#0b1020;
+      --bg2:#1a0b2e;
+      --card:#0f1633cc;
+      --stroke: rgba(255,255,255,.12);
+      --shadow: 0 24px 70px rgba(0,0,0,.45);
+      --text:#ecf1ff;
+      --muted: rgba(236,241,255,.75);
+      --yes:#22c55e;
+      --yes2:#16a34a;
+      --no:#ef4444;
+      --no2:#dc2626;
+      --glow: 0 0 0 8px rgba(34,197,94,.15);
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      display:grid;
+      place-items:center;
+      font-family: system-ui, -apple-system, Segoe UI, Arial, "Noto Sans Hebrew", sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 700px at 20% 10%, rgba(129,140,248,.35), transparent 60%),
+        radial-gradient(900px 600px at 90% 25%, rgba(236,72,153,.25), transparent 55%),
+        radial-gradient(1000px 800px at 60% 100%, rgba(34,197,94,.18), transparent 55%),
+        linear-gradient(135deg, var(--bg1), var(--bg2));
+      overflow:hidden;
+    }
+
+    /* little aliens floating around */
+    .bg-aliens{
+      position:fixed; inset:0;
+      pointer-events:none;
+      opacity:.55;
+      filter: drop-shadow(0 8px 18px rgba(0,0,0,.35));
+    }
+    .alien{
+      position:absolute;
+      font-size:34px;
+      animation: floaty 6s ease-in-out infinite;
+    }
+    @keyframes floaty{
+      0%,100%{ transform: translateY(0) rotate(-2deg); }
+      50%{ transform: translateY(-18px) rotate(2deg); }
+    }
+
+    .card{
+      width:min(520px, 92vw);
+      border-radius:28px;
+      padding:34px 26px 22px;
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      border:1px solid var(--stroke);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      position:relative;
+      overflow:hidden;
+    }
+
+    .shine{
+      position:absolute; inset:-60px -60px auto auto;
+      width:240px; height:240px;
+      background: radial-gradient(circle, rgba(255,255,255,.18), transparent 60%);
+      transform: rotate(18deg);
+      pointer-events:none;
+    }
+
+    .title{
+      display:flex;
+      gap:10px;
+      justify-content:center;
+      align-items:center;
+      margin-bottom:10px;
+      font-size:44px;
+      line-height:1;
+      letter-spacing:.5px;
+      text-shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+
+    .question{
+      text-align:center;
+      font-size:28px;
+      font-weight:850;
+      margin: 12px 0 18px;
+      color:var(--text);
+      text-shadow: 0 10px 22px rgba(0,0,0,.35);
+    }
+
+    .sub{
+      text-align:center;
+      font-size:14px;
+      color:var(--muted);
+      margin-bottom:14px;
+    }
+
+    .arena{
+      position:relative;
+      height:170px;
+      border-radius:22px;
+      background: rgba(0,0,0,.18);
+      border:1px solid rgba(255,255,255,.08);
+      overflow:hidden;
+    }
+
+    .buttons{
+      position:absolute;
+      inset:0;
+      display:flex;
+      align-items:flex-end;
+      justify-content:center;
+      gap:14px;
+      padding-bottom:20px;
+    }
+
+    button{
+      border:none;
+      padding: 14px 26px;
+      border-radius:999px;
+      font-size:18px;
+      font-weight:800;
+      cursor:pointer;
+      color:white;
+      transition: transform .15s ease, filter .15s ease, box-shadow .2s ease;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+    }
+    button:active{ transform: translateY(2px) scale(.98); }
+
+    #yes{
+      background: linear-gradient(180deg, var(--yes), var(--yes2));
+      box-shadow: 0 14px 30px rgba(34,197,94,.25);
+      transform-origin: center bottom;
+    }
+    #yes:hover{ filter: brightness(1.06); box-shadow: 0 18px 36px rgba(34,197,94,.28); }
+
+    #no{
+      position:absolute;
+      left: calc(50% - 140px);
+      bottom: 22px;
+      background: linear-gradient(180deg, var(--no), var(--no2));
+      box-shadow: 0 14px 30px rgba(239,68,68,.22);
+    }
+    #no:hover{ filter: brightness(1.05); }
+
+    .hint{
+      text-align:center;
+      margin-top:14px;
+      font-size:14px;
+      color: rgba(236,241,255,.8);
+    }
+
+    .toast{
+      position:fixed;
+      left:50%; top:18px;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,.55);
+      color: white;
+      border:1px solid rgba(255,255,255,.12);
+      padding:10px 14px;
+      border-radius:999px;
+      font-size:14px;
+      opacity:0;
+      pointer-events:none;
+      transition: opacity .25s ease, transform .25s ease;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 16px 40px rgba(0,0,0,.35);
+      z-index:50;
+    }
+    .toast.show{
+      opacity:1;
+      transform: translateX(-50%) translateY(6px);
+    }
+
+    canvas#confetti{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:999;
+    }
+
+    .mini{
+      position:absolute;
+      inset:auto 14px 14px auto;
+      font-size:22px;
+      opacity:.85;
+      filter: drop-shadow(0 10px 16px rgba(0,0,0,.35));
+      animation: floaty 5s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+
+  <div class="bg-aliens" aria-hidden="true">
+    <div class="alien" style="left:6%; top:10%; animation-delay:0s;">👾</div>
+    <div class="alien" style="left:86%; top:14%; animation-delay:1s;">👾</div>
+    <div class="alien" style="left:12%; top:72%; animation-delay:2s;">👾</div>
+    <div class="alien" style="left:78%; top:78%; animation-delay:1.4s;">👾</div>
+    <div class="alien" style="left:46%; top:6%; animation-delay:.7s;">👾</div>
+  </div>
+
+  <div class="toast" id="toast">😂 חחחח כמעט!</div>
+
+  <div class="card">
+    <div class="shine"></div>
+    <div class="title">👾🎮</div>
+    <div class="question">רוצה לבוא לשחק פורטנייט?</div>
+    <div class="sub">אל תדאג… אין תשובה לא נכונה 😈</div>
+
+    <div class="arena" id="arena">
+      <div class="mini">✨</div>
+      <div class="buttons">
+        <button id="yes">כן</button>
+        <button id="no">לא 😂</button>
+      </div>
+    </div>
+
+    <div class="hint">נראה לי אתה יודע את התשובה😏</div>
+  </div>
+
+<script>
+  const arena = document.getElementById("arena");
+  const noBtn = document.getElementById("no");
+  const yesBtn = document.getElementById("yes");
+  const toast = document.getElementById("toast");
+
+  let escapes = 0;
+  let noGone = false;
+  let yesScale = 1;
+
+  function showToast(text){
+    toast.textContent = text;
+    toast.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(()=>toast.classList.remove("show"), 650);
+  }
+
+  function clamp(v, min, max){ return Math.max(min, Math.min(max, v)); }
+
+  function moveNoButton(forceBigJump=false){
+    if(noGone) return;
+
+    const pad = 16;
+    const rect = arena.getBoundingClientRect();
+
+    // keep inside arena
+    const maxX = rect.width - noBtn.offsetWidth - pad;
+    const maxY = rect.height - noBtn.offsetHeight - pad;
+
+    // bigger jumps after each escape
+    const jump = forceBigJump ? 1.0 : clamp(0.35 + escapes * 0.08, 0.35, 0.95);
+
+    const x = pad + Math.random() * maxX * jump;
+    const y = pad + Math.random() * maxY * jump;
+
+    noBtn.style.left = x + "px";
+    noBtn.style.bottom = y + "px";
+  }
+
+  // Make sure NO is absolutely positioned relative to arena
+  arena.style.position = "relative";
+  noBtn.style.position = "absolute";
+
+  // "Run away" on hover AND on click attempt (mousedown)
+  function escapeNow(){
+    if(noGone) return;
+
+    escapes++;
+    showToast("😂 חחחח כמעט!");
+
+    // when you try to click it, it moves instantly
+    moveNoButton(true);
+
+    if(escapes >= 8){
+      // fly out of the game
+      noGone = true;
+      noBtn.style.transition = "transform .45s ease, opacity .35s ease";
+      noBtn.style.transform = "translate(420px, -220px) rotate(25deg) scale(.9)";
+      noBtn.style.opacity = "0";
+
+      setTimeout(()=>{
+        noBtn.style.display = "none";
+        startYesGrow();
+      }, 420);
+    }
+  }
+
+  noBtn.addEventListener("mouseenter", escapeNow);
+  noBtn.addEventListener("mousedown", (e)=>{
+    e.preventDefault(); // prevent click from landing
+    escapeNow();
+  });
+
+  function startYesGrow(){
+    // pulse-grow the YES button
+    yesBtn.style.boxShadow = "0 18px 44px rgba(34,197,94,.34), var(--glow)";
+    const grow = setInterval(()=>{
+      yesScale += 0.06;
+      yesBtn.style.transform = `scale(${yesScale})`;
+      if(yesScale >= 1.55) clearInterval(grow);
+    }, 80);
+  }
+
+  // Confetti (real confetti, not emoji)
+  const canvas = document.getElementById("confetti");
+  const ctx = canvas.getContext("2d");
+  let confetti = [];
+  let confettiRunning = false;
+
+  function resize(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  function rand(min, max){ return min + Math.random() * (max - min); }
+
+  function burstConfetti(){
+    confettiRunning = true;
+    confetti = [];
+    const count = 220;
+
+    for(let i=0;i<count;i++){
+      confetti.push({
+        x: rand(0, canvas.width),
+        y: rand(-40, canvas.height * 0.2),
+        w: rand(6, 12),
+        h: rand(8, 16),
+        vx: rand(-2.5, 2.5),
+        vy: rand(2.5, 6.5),
+        rot: rand(0, Math.PI),
+        vr: rand(-0.2, 0.2),
+        life: rand(90, 160),
+        color: `hsl(${Math.floor(rand(0, 360))}, 90%, 60%)`
+      });
+    }
+    requestAnimationFrame(tickConfetti);
+  }
+
+  function tickConfetti(){
+    if(!confettiRunning) return;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    for(const p of confetti){
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vr;
+      p.vy += 0.04; // gravity
+      p.life -= 1;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      ctx.restore();
+    }
+
+    confetti = confetti.filter(p => p.life > 0 && p.y < canvas.height + 60);
+    if(confetti.length > 0){
+      requestAnimationFrame(tickConfetti);
+    }else{
+      confettiRunning = false;
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+    }
+  }
+
+  yesBtn.addEventListener("click", ()=>{
+    showToast("🎉 יאללה פורטנייט!");
+    burstConfetti();
+  });
+
+  // Put NO somewhere random at start (looks playful)
+  setTimeout(()=>moveNoButton(false), 150);
+</script>
+</body>
+</html>
